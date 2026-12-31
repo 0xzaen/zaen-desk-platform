@@ -1,0 +1,9 @@
+{
+  "name": "zaen-desk-platform",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "sst": "^3.17.24",
+    "typescript": "^7.1.2"
+  }
+}
