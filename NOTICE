@@ -1,0 +1,9 @@
+Zaen Desk platform
+
+Trading vocabulary, Kalshi request signing, fee formulas, gateway/stage rules,
+and collector behaviour are adapted from Latent Research, used with the owner's
+permission.
+
+Polymarket US order signing and REST paths follow the public docs at
+https://docs.polymarket.us (read 2026-12-31).
+Kalshi production hosts follow https://docs.kalshi.com (read 2026-12-31).

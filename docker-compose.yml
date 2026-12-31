@@ -1,0 +1,59 @@
+# Host networking is used so containers can reach each other on nested Docker
+# hosts where bridge traffic times out. On a normal Linux machine this still
+# publishes Postgres 5432, the API on 8000, and the dashboard on 8080.
+
+services:
+  db:
+    image: postgres:16
+    network_mode: host
+    environment:
+      POSTGRES_USER: zaen
+      POSTGRES_PASSWORD: zaen
+      POSTGRES_DB: zaen
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zaen -d zaen"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    network_mode: host
+    environment:
+      DATABASE_URL: postgresql+asyncpg://zaen:zaen@127.0.0.1:5432/zaen
+      KMS_MASTER_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      SESSION_SECRET: local-dev-session-secret
+      LIVE_TRADING_ENABLED: "false"
+      CORS_ORIGINS: http://localhost:8080,http://localhost:5173,http://127.0.0.1:8080
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  worker:
+    build: ./backend
+    network_mode: host
+    command: ["python", "-m", "zaen_desk.worker"]
+    environment:
+      DATABASE_URL: postgresql+asyncpg://zaen:zaen@127.0.0.1:5432/zaen
+      KMS_MASTER_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      SESSION_SECRET: local-dev-session-secret
+      LIVE_TRADING_ENABLED: "false"
+    depends_on:
+      db:
+        condition: service_healthy
+      api:
+        condition: service_started
+    restart: unless-stopped
+
+  web:
+    build: ./frontend
+    network_mode: host
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  pgdata:

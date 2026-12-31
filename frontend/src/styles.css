@@ -1,0 +1,41 @@
+:root {
+  --bg: #0b0d10;
+  --fg: #f5f0e6;
+  --muted: #b7b1a6;
+  --line: #2a2e33;
+  --panel: #12151a;
+  --bad: #d36b6b;
+  --ok: #8fbf9f;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; min-height: 100%; background: var(--bg); color: var(--fg); }
+body { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, serif; }
+button, input, textarea, select { font: inherit; color: inherit; }
+a { color: var(--fg); }
+
+.shell { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+nav { border-right: 1px solid var(--line); padding: 24px 16px; }
+nav h1 { font-size: 20px; font-weight: 600; letter-spacing: 0.04em; margin: 0 0 24px; }
+nav button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 8px 0; color: var(--muted); cursor: pointer; }
+nav button.active { color: var(--fg); }
+main { padding: 28px 32px 64px; }
+h2 { font-weight: 500; margin-top: 0; }
+.muted { color: var(--muted); }
+.panel { background: var(--panel); border: 1px solid var(--line); padding: 16px; margin: 12px 0; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+input, textarea, select { background: var(--bg); border: 1px solid var(--line); padding: 8px 10px; width: 100%; }
+textarea { min-height: 90px; }
+button.primary { background: var(--fg); color: var(--bg); border: 0; padding: 8px 14px; cursor: pointer; }
+button.ghost { background: none; border: 1px solid var(--line); padding: 8px 14px; cursor: pointer; }
+button.danger { background: none; border: 1px solid var(--bad); color: var(--bad); padding: 8px 14px; cursor: pointer; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; border-bottom: 1px solid var(--line); padding: 8px 6px; }
+.warn { color: #e0c07a; }
+.ok { color: var(--ok); }
+.auth { max-width: 380px; margin: 12vh auto; }
+.banner { border: 1px solid var(--line); padding: 10px 12px; margin-bottom: 16px; color: var(--muted); }
+@media (max-width: 800px) {
+  .shell { grid-template-columns: 1fr; }
+  nav { border-right: 0; border-bottom: 1px solid var(--line); }
+}
