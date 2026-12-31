@@ -1,8 +1,8 @@
 """KMS-style envelope encryption.
 
 LocalKms holds a master key in process memory (from KMS_MASTER_KEY, or ephemeral
-in development). Production should replace this with a cloud KMS; the interface
-stays the same.
+in development). AwsKms wraps data keys with a customer-managed AWS KMS key.
+The wrap/unwrap interface is the same.
 """
 
 from __future__ import annotations
@@ -10,11 +10,13 @@ from __future__ import annotations
 import base64
 import os
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Any, Protocol
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from zaen_desk.config import get_settings
+
+_AWS_CONTEXT = {"purpose": "zaen-desk-envelope"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,7 +54,44 @@ class LocalKms:
         return self._aes.decrypt(wrapped.nonce, wrapped.ciphertext, b"zaen-kms-wrap")
 
 
-_kms: LocalKms | None = None
+class AwsKms:
+    """Wraps data keys with AWS KMS Encrypt/Decrypt. The CMK never leaves KMS."""
+
+    def __init__(self, key_id: str, client: Any | None = None) -> None:
+        if not key_id:
+            raise ValueError("KMS_KEY_ID is required for AwsKms")
+        self._key_id = key_id
+        self._client = client
+
+    @property
+    def key_version(self) -> str:
+        return self._key_id
+
+    def _kms(self) -> Any:
+        if self._client is None:
+            import boto3
+
+            self._client = boto3.client("kms")
+        return self._client
+
+    def wrap(self, data_key: bytes) -> WrappedKey:
+        response = self._kms().encrypt(
+            KeyId=self._key_id,
+            Plaintext=data_key,
+            EncryptionContext=_AWS_CONTEXT,
+        )
+        return WrappedKey(response["CiphertextBlob"], b"", self._key_id)
+
+    def unwrap(self, wrapped: WrappedKey) -> bytes:
+        response = self._kms().decrypt(
+            CiphertextBlob=wrapped.ciphertext,
+            EncryptionContext=_AWS_CONTEXT,
+            KeyId=self._key_id,
+        )
+        return response["Plaintext"]
+
+
+_kms: Kms | None = None
 
 
 def _master_bytes() -> bytes:
@@ -62,7 +101,6 @@ def _master_bytes() -> bytes:
         if len(key) != 32:
             raise ValueError("KMS_MASTER_KEY must decode to 32 bytes")
         return key
-    # Dev fallback: stable for the process so restarts of tests with a fixed env work.
     env = os.environ.get("ZAEN_DEV_MASTER")
     if env:
         return base64.b64decode(env)
@@ -71,11 +109,14 @@ def _master_bytes() -> bytes:
     return generated
 
 
-def get_kms() -> LocalKms:
+def get_kms() -> Kms:
     global _kms
     if _kms is None:
         settings = get_settings()
-        _kms = LocalKms(_master_bytes(), settings.kms_key_version)
+        if settings.kms_key_id.strip():
+            _kms = AwsKms(settings.kms_key_id.strip())
+        else:
+            _kms = LocalKms(_master_bytes(), settings.kms_key_version)
     return _kms
 
 

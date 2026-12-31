@@ -11,6 +11,8 @@ class Settings(BaseSettings):
     database_url: str = "sqlite+aiosqlite:///./zaen.db"
     kms_master_key: str = ""
     """Base64 32-byte master key. Empty means a process-local ephemeral key (dev only)."""
+    kms_key_id: str = ""
+    """AWS KMS key id or ARN. When set, envelope wrapping uses AwsKms instead of LocalKms."""
     kms_key_version: str = "v1"
     session_secret: str = "dev-session-secret-change-me"
     live_trading_enabled: bool = False

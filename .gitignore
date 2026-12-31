@@ -32,5 +32,9 @@ pgdata/
 zaen.db
 backend/zaen.db
 
+# SST
+.sst/
+sst-env.d.ts
+
 # OS
 .DS_Store

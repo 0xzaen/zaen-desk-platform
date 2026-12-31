@@ -8,8 +8,9 @@ never takes deposits, and never offers withdrawals.
 
 - Keys are envelope-encrypted at rest. Each secret has its own AES-256-GCM data
   key. The data key is wrapped by a master key behind a KMS-style interface
-  (`zaen_desk.kms`). Local development uses `LocalKms`. Production should use a
-  cloud KMS; the wrap/unwrap interface stays the same.
+  (`zaen_desk.kms`). Local development uses `LocalKms`. Staging and production
+  set `KMS_KEY_ID` and use `AwsKms`, which calls AWS KMS Encrypt/Decrypt. The
+  customer-managed key never leaves KMS.
 - Ciphertext is bound to `user_id`, venue, and connection id as AES-GCM
   authenticated data. A blob copied onto another user's row will not decrypt.
 - Only the order worker decrypts (`decrypt_for_order_worker`, caller
@@ -23,9 +24,10 @@ never takes deposits, and never offers withdrawals.
   automations that used it.
 - Every decrypt is audited with a reason.
 
-Set `KMS_MASTER_KEY` to a base64-encoded 32-byte value. Do not commit it.
-The docker compose file ships a well-known local-only key so `docker compose up`
-works; replace it before any shared deployment.
+Set `KMS_MASTER_KEY` to a base64-encoded 32-byte value for local runs. Do not
+commit it. The docker compose file ships a well-known local-only key so
+`docker compose up` works. Staging uses the AWS KMS key created by SST, not
+`KMS_MASTER_KEY`.
 
 ## Isolation
 
